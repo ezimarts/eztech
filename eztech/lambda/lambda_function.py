@@ -6,9 +6,12 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from html import escape
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 import boto3
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 
@@ -96,6 +99,21 @@ def send_inquiry(recipient, reply_to, subject, message):
     )
 
 
+def send_project_acknowledgment(email, name, service, reference):
+    try:
+        send_inquiry(
+            email, BUSINESS_EMAIL, "We received your project request",
+            f"Hi {name},\n\nWe received your request for {service}. Your reference is {reference}.\n\nEZI Web Tech",
+        )
+        return True
+    except ClientError as exc:
+        print(json.dumps({
+            "operation": "customer_acknowledgment", "reference": reference,
+            "code": exc.response["Error"]["Code"],
+        }))
+        return False
+
+
 def contact_support(body):
     email = clean_text(body.get("email"), 254).lower()
     name = clean_text(body.get("name"), 100)
@@ -117,7 +135,7 @@ def list_applications(owner, query):
         "KeyConditionExpression": Key("owner").eq(owner),
         "ScanIndexForward": False,
         "Limit": 20,
-        "ProjectionExpression": "applicationId, createdAt, service, #status",
+        "ProjectionExpression": "applicationId, createdAt, service, #status, invoice",
         "ExpressionAttributeNames": {"#status": "status"},
     }
     cursor = query.get("before", "")
@@ -126,6 +144,16 @@ def list_applications(owner, query):
             return response(400, {"message": "Invalid application cursor"})
         options["ExclusiveStartKey"] = {"owner": owner, "applicationId": cursor}
     result = APPLICATIONS_TABLE.query(**options)
+    for application in result["Items"]:
+        invoice = application.get("invoice")
+        if invoice:
+            public_invoice = {key: invoice[key] for key in ("id", "amountCents", "status")}
+            public_invoice["stripeStarted"] = bool(invoice.get("stripeSession"))
+            public_invoice["stripeAvailable"] = bool(os.environ.get("STRIPE_SECRET_KEY", "").strip())
+            public_invoice["zelleAvailable"] = bool(invoice_zelle_recipient(invoice))
+            if invoice["status"] == "Awaiting Zelle":
+                public_invoice["zelleRecipient"] = invoice["zelleRecipient"]
+            application["invoice"] = public_invoice
     return response(200, {
         "applications": result["Items"],
         "next": result.get("LastEvaluatedKey", {}).get("applicationId"),
@@ -166,6 +194,7 @@ def submit_application(owner, email, body):
         )
     except ClientError as exc:
         print(json.dumps({"operation": "application_email", "applicationId": application_id, "code": exc.response["Error"]["Code"]}))
+    send_project_acknowledgment(email, name, service, application_id)
     return response(201, {"applicationId": application_id})
 
 
@@ -320,17 +349,9 @@ def create_order(body):
         send_order_emails(item)
     except Exception as exc:
         email_sent = False
-        print(json.dumps({"level": "error", "orderId": order_id, "operation": "email", "error": str(exc)}))
-    if email_sent:
-        try:
-            send_inquiry(
-                email,
-                BUSINESS_EMAIL,
-                "We received your project request",
-                f"Hi {customer_name},\n\nWe received your request for {service}. Your reference is {order_id}.\n\nEZI Web Tech",
-            )
-        except ClientError as exc:
-            print(json.dumps({"operation": "customer_acknowledgment", "orderId": order_id, "code": exc.response["Error"]["Code"]}))
+        print(json.dumps({"level": "error", "orderId": order_id, "operation": "email", "code": exc.response["Error"]["Code"] if isinstance(exc, ClientError) else type(exc).__name__}))
+    acknowledgment_sent = send_project_acknowledgment(email, customer_name, service, order_id)
+
 
     return response(
         201,
@@ -339,6 +360,7 @@ def create_order(body):
             "order": item,
             "archiveKey": archive_key,
             "emailNotificationSent": email_sent,
+            "customerAcknowledgmentSent": acknowledgment_sent,
         },
     )
 
@@ -431,6 +453,324 @@ def lambda_handler(event, context):
     return result
 
 
+PROJECT_STATUSES = {"Submitted", "In review", "In progress", "Completed", "Need info", "Closed"}
+TASK_STATUSES = {"Assigned", "In progress", "Blocked", "Completed", "Cancelled"}
+
+
+def workforce_staff():
+    cognito = boto3.client("cognito-idp")
+    users = cognito.get_paginator("list_users_in_group").paginate(
+        UserPoolId=os.environ["WORKFORCE_POOL"], GroupName="staff"
+    )
+    staff = {}
+    for page in users:
+        for user in page["Users"]:
+            if user.get("Enabled"):
+                attributes = {item["Name"]: item["Value"] for item in user["Attributes"]}
+                staff[attributes["sub"]] = {"id": attributes["sub"], "name": attributes.get("name") or attributes.get("email", user["Username"])}
+    return staff
+
+
+def workforce_items(operation, **options):
+    items = []
+    while True:
+        result = operation(**options)
+        items.extend(result["Items"])
+        cursor = result.get("LastEvaluatedKey")
+        if not cursor:
+            return items
+        options["ExclusiveStartKey"] = cursor
+
+
+GUEST_PROJECT_SOURCE = "eziwebtech.com contact form"
+
+
+def workforce_guest_project(item):
+    return {
+        "owner": "guest", "applicationId": item["orderId"], "createdAt": item["createdAt"],
+        "name": item["customerName"], "email": item["email"], "phone": item.get("phone", ""),
+        "service": item["service"], "message": item["message"], "status": item.get("projectStatus", "Submitted"),
+    }
+
+
+def workforce_project(key):
+    if key["owner"] == "guest":
+        item = ORDERS_TABLE.get_item(Key={"orderId": key["applicationId"]}, ConsistentRead=True).get("Item")
+        if item and item.get("source") == GUEST_PROJECT_SOURCE:
+            return workforce_guest_project(item)
+        return None
+    return APPLICATIONS_TABLE.get_item(Key=key, ConsistentRead=True).get("Item")
+
+
+def stripe_checkout(path, fields=None, key=None):
+    secret = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+    if not secret:
+        raise ValueError("Stripe checkout is not configured.")
+    headers = {"Authorization": f"Bearer {secret}"}
+    if key:
+        headers["Idempotency-Key"] = key
+    request = Request(
+        "https://api.stripe.com/v1/checkout/sessions" + path,
+        data=urlencode(fields).encode() if fields else None,
+        headers=headers,
+    )
+    try:
+        with urlopen(request, timeout=8) as result:
+            return json.load(result)
+    except (HTTPError, URLError, TimeoutError) as exc:
+        raise ValueError("Stripe is unavailable. Try again shortly.") from exc
+
+
+def project_invoice_update(key, invoice, updated):
+    try:
+        APPLICATIONS_TABLE.update_item(
+            Key=key,
+            UpdateExpression="SET invoice = :updated",
+            ConditionExpression="invoice = :previous",
+            ExpressionAttributeValues={":updated": updated, ":previous": invoice},
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        raise ValueError("The invoice changed. Refresh and try again.") from exc
+
+
+def invoice_zelle_recipient(invoice):
+    return invoice.get("zelleRecipient") or os.environ.get("ZELLE_BUSINESS_RECIPIENT", "").strip()
+
+
+def client_invoice(owner, body, origin):
+    key = {"owner": owner, "applicationId": clean_text(body.get("applicationId"), 60)}
+    if not key["applicationId"]:
+        return response(404, {"message": "Invoice not found."})
+    project = APPLICATIONS_TABLE.get_item(Key=key, ConsistentRead=True).get("Item") or {}
+    invoice = project.get("invoice")
+    if not invoice:
+        return response(404, {"message": "Invoice not found."})
+    action = body.get("action")
+    if invoice["status"] == "Paid":
+        return response(200, {"status": "Paid"})
+
+    if action == "chooseZelle":
+        recipient = invoice_zelle_recipient(invoice)
+        if not recipient or invoice.get("stripeSession"):
+            return response(409, {"message": "Zelle is unavailable for this invoice after Stripe checkout has started."})
+        if invoice["status"] != "Awaiting Zelle":
+            project_invoice_update(key, invoice, {**invoice, "status": "Awaiting Zelle", "zelleRecipient": recipient})
+        return response(200, {"status": "Awaiting Zelle"})
+
+    session_id = invoice.get("stripeSession")
+    if session_id:
+        checkout = stripe_checkout("/" + session_id)
+        paid = (
+            checkout.get("payment_status") == "paid"
+            and checkout.get("amount_total") == int(invoice["amountCents"])
+            and checkout.get("currency") == "usd"
+            and checkout.get("client_reference_id") == invoice["id"]
+        )
+        if paid:
+            project_invoice_update(key, invoice, {**invoice, "status": "Paid", "paidVia": "Stripe", "paidAt": now_iso()})
+            return response(200, {"status": "Paid"})
+        if action == "invoiceStatus":
+            return response(200, {"status": invoice["status"]})
+        if checkout.get("status") == "open":
+            return response(200, {"checkoutUrl": checkout["url"]})
+        if checkout.get("status") != "expired":
+            return response(409, {"message": "A Stripe payment is processing. Check again shortly."})
+        updated = {**invoice, "stripeAttempt": uuid.uuid4().hex}
+        del updated["stripeSession"]
+        project_invoice_update(key, invoice, updated)
+        invoice = updated
+    elif action == "invoiceStatus":
+        return response(200, {"status": invoice["status"]})
+
+    if invoice["status"] != "Due":
+        return response(409, {"message": "This invoice is awaiting Zelle verification."})
+    card_checkout = stripe_checkout("", {
+        "mode": "payment",
+        "payment_method_types[0]": "card",
+        "client_reference_id": invoice["id"],
+        "customer_email": project["email"],
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][product_data][name]": f"EZI Web Tech invoice {invoice['id']}",
+        "line_items[0][price_data][unit_amount]": int(invoice["amountCents"]),
+        "line_items[0][quantity]": 1,
+        "success_url": origin + "/?" + urlencode({"paid_project": key["applicationId"]}) + "#client-portal",
+        "cancel_url": origin + "/#client-portal",
+    }, key=invoice["stripeAttempt"])
+    project_invoice_update(key, invoice, {**invoice, "stripeSession": card_checkout["id"]})
+    return response(200, {"checkoutUrl": card_checkout["url"]})
+
+
+def set_project_invoice(project, body):
+    key = {name: project[name] for name in ("owner", "applicationId")}
+    if key["owner"] == "guest":
+        return response(422, {"message": "Invoices require a project submitted through the client portal."})
+    if body.get("action") == "confirmZelle":
+        invoice = project.get("invoice")
+        if not invoice or not invoice.get("zelleRecipient") or invoice["status"] != "Awaiting Zelle":
+            return response(409, {"message": "There is no unpaid Zelle invoice to confirm."})
+        if invoice.get("stripeSession"):
+            return response(409, {"message": "This invoice has an existing Stripe checkout. Review it in Stripe before confirming Zelle."})
+        reference = clean_text(body.get("reference"), 100)
+        if not reference:
+            return response(422, {"message": "Enter the bank payment reference after verifying the deposit."})
+        project_invoice_update(key, invoice, {**invoice, "status": "Paid", "paidVia": "Zelle", "paidAt": now_iso(), "paymentReference": reference})
+        return response(200, {"message": "Zelle payment recorded."})
+
+    amount = str(body.get("amount", "")).strip()
+    if not re.fullmatch(r"\d{1,6}(?:\.\d{1,2})?", amount) or not Decimal("0.50") <= Decimal(amount) <= Decimal("999999.99"):
+        return response(422, {"message": "Enter a USD amount between $0.50 and $999,999.99."})
+    zelle = os.environ.get("ZELLE_BUSINESS_RECIPIENT", "").strip()
+    invoice_id = "EZI-" + uuid.uuid4().hex[:16].upper()
+    invoice = {
+        "id": invoice_id, "amountCents": int(Decimal(amount) * 100), "status": "Due",
+        "stripeAttempt": uuid.uuid4().hex, "zelleRecipient": zelle, "createdAt": now_iso(),
+    }
+    try:
+        APPLICATIONS_TABLE.update_item(
+            Key=key, UpdateExpression="SET invoice = :invoice",
+            ConditionExpression="attribute_exists(applicationId) AND attribute_not_exists(invoice)",
+            ExpressionAttributeValues={":invoice": invoice},
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        return response(409, {"message": "This project already has an invoice or is unavailable."})
+    return response(201, {"message": "Project invoice created."})
+
+
+def effective_task_status(status, progress):
+    if status == "Assigned" and progress > 0:
+        return "In progress"
+    return status
+
+
+def workforce_request(event, method):
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("claims") or {}
+    actor = claims.get("sub")
+    groups = set(re.findall(r"[a-zA-Z0-9_-]+", str(claims.get("cognito:groups", ""))))
+    admin = "admin" in groups
+    if not actor or not (admin or "staff" in groups):
+        return response(403, {"message": "A workforce account with dashboard access is required."})
+
+    tasks = dynamodb.Table(os.environ["WORK_TASKS_TABLE"])
+    if method == "GET":
+        if admin:
+            staff = workforce_staff()
+            projects = workforce_items(APPLICATIONS_TABLE.scan)
+            guests = workforce_items(ORDERS_TABLE.scan, FilterExpression=Attr("source").eq(GUEST_PROJECT_SOURCE))
+            projects.extend(workforce_guest_project(item) for item in guests)
+            task_rows = workforce_items(tasks.scan, ConsistentRead=True)
+        else:
+            staff = {}
+            task_rows = workforce_items(
+                tasks.query, IndexName="by-assignee", KeyConditionExpression=Key("assignee").eq(actor)
+            )
+            project_keys = {(row["owner"], row["applicationId"]) for row in task_rows if row["status"] not in {"Completed", "Cancelled"}}
+            projects = []
+            for owner, application_id in project_keys:
+                project = workforce_project({"owner": owner, "applicationId": application_id})
+                if project:
+                    projects.append({key: project[key] for key in ("applicationId", "service", "status", "createdAt", "message")})
+        for task in task_rows:
+            task["status"] = effective_task_status(task["status"], task.get("progress", 0))
+        return response(200, {"role": "admin" if admin else "staff", "projects": projects, "tasks": task_rows, "staff": list(staff.values())})
+
+    if method != "POST":
+        return response(405, {"message": "Method not allowed"})
+
+    body = parse_body(event)
+    action = body.get("action")
+    if admin and action == "inviteStaff":
+        name = clean_text(body.get("name"), 100)
+        email = clean_text(body.get("email"), 254).lower()
+        if not name or not EMAIL_RE.fullmatch(email):
+            return response(422, {"message": "Enter the staff member’s name and email."})
+        cognito = boto3.client("cognito-idp")
+        pool = os.environ["WORKFORCE_POOL"]
+        try:
+            cognito.admin_create_user(
+                UserPoolId=pool, Username=email, DesiredDeliveryMediums=["EMAIL"],
+                UserAttributes=[{"Name": "email", "Value": email}, {"Name": "name", "Value": name}],
+            )
+        except cognito.exceptions.UsernameExistsException:
+            return response(409, {"message": "This email already has a workforce account. Review its access in Cognito."})
+        cognito.admin_add_user_to_group(UserPoolId=pool, Username=email, GroupName="staff")
+        return response(201, {"message": "Staff invitation sent."})
+
+    if admin and action in {"createTask", "projectStatus", "createInvoice", "confirmZelle"}:
+        project_key = {"owner": clean_text(body.get("owner"), 128), "applicationId": clean_text(body.get("applicationId"), 60)}
+        project = workforce_project(project_key) if all(project_key.values()) else None
+        if not project:
+            return response(404, {"message": "Project not found."})
+        if action in {"createInvoice", "confirmZelle"}:
+            return set_project_invoice(project, body)
+        if action == "projectStatus":
+            status = body.get("status")
+            if status not in PROJECT_STATUSES:
+                return response(422, {"message": "Select a valid project status."})
+            if project_key["owner"] == "guest":
+                ORDERS_TABLE.update_item(
+                    Key={"orderId": project_key["applicationId"]}, UpdateExpression="SET projectStatus = :status",
+                    ConditionExpression="#source = :source", ExpressionAttributeNames={"#source": "source"},
+                    ExpressionAttributeValues={":status": status, ":source": GUEST_PROJECT_SOURCE},
+                )
+            else:
+                APPLICATIONS_TABLE.update_item(
+                    Key=project_key, UpdateExpression="SET #status = :status",
+                    ConditionExpression="attribute_exists(applicationId)",
+                    ExpressionAttributeNames={"#status": "status"}, ExpressionAttributeValues={":status": status},
+                )
+        else:
+            assignee = clean_text(body.get("assignee"), 128)
+            title = clean_text(body.get("title"), 200)
+            start = datetime.fromisoformat(str(body.get("start", "")))
+            due = datetime.fromisoformat(str(body.get("due", "")))
+            if not title or not start.tzinfo or not due.tzinfo or start >= due or assignee not in workforce_staff():
+                return response(422, {"message": "Enter a title, select active staff, and set a due time after the start."})
+            tasks.put_item(Item={
+                **project_key, "taskId": uuid.uuid4().hex, "title": title, "assignee": assignee,
+                "start": start.astimezone(timezone.utc).isoformat(), "due": due.astimezone(timezone.utc).isoformat(),
+                "status": "Assigned", "progress": 0, "note": "", "version": 1,
+                "updatedAt": now_iso(), "updatedBy": actor,
+            })
+        return response(200, {"message": "Saved."})
+
+    if action == "updateTask":
+        task_id = clean_text(body.get("taskId"), 32)
+        if not re.fullmatch(r"[a-f0-9]{32}", task_id):
+            return response(404, {"message": "Task not found."})
+        status = body.get("status")
+        progress = body.get("progress")
+        version = body.get("version")
+        allowed_statuses = TASK_STATUSES if admin else TASK_STATUSES - {"Cancelled"}
+        if status not in allowed_statuses or type(progress) is not int or not 0 <= progress <= 100 or type(version) is not int:
+            return response(422, {"message": "Select a status and enter progress between 0 and 100."})
+        values = {
+            ":status": effective_task_status(status, progress), ":progress": 100 if status == "Completed" else progress,
+            ":note": clean_text(body.get("note"), 2000), ":version": version, ":increment": 1,
+            ":now": now_iso(), ":actor": actor,
+        }
+        condition = "version = :version"
+        if not admin:
+            condition += " AND assignee = :actor AND #status <> :cancelled"
+            values[":cancelled"] = "Cancelled"
+        try:
+            tasks.update_item(
+                Key={"taskId": task_id}, ConditionExpression=condition,
+                UpdateExpression="SET #status = :status, progress = :progress, note = :note, updatedAt = :now, updatedBy = :actor ADD version :increment",
+                ExpressionAttributeNames={"#status": "status"}, ExpressionAttributeValues=values,
+            )
+        except ClientError as error:
+            if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+            return response(409, {"message": "The task changed or is unavailable. Refresh and try again."})
+        return response(200, {"message": "Task updated."})
+
+    return response(403, {"message": "This action requires administrator access."})
+
+
 def route_request(event, context):
     try:
         method = request_method(event)
@@ -438,6 +778,8 @@ def route_request(event, context):
 
         if method == "OPTIONS":
             return response(200, {"message": "CORS OK"})
+        if path.endswith("/workforce"):
+            return workforce_request(event, method)
         if path.endswith("/applications"):
             claims = event.get("requestContext", {}).get("authorizer", {}).get("claims") or {}
             if not claims.get("sub") or str(claims.get("email_verified")).lower() != "true":
@@ -445,7 +787,14 @@ def route_request(event, context):
             if method == "GET":
                 return list_applications(claims["sub"], event.get("queryStringParameters") or {})
             if method == "POST":
-                return submit_application(claims["sub"], claims["email"], parse_body(event))
+                body = parse_body(event)
+                if body.get("action") in {"stripeCheckout", "invoiceStatus", "chooseZelle"}:
+                    headers = event.get("headers") or {}
+                    origin = next((value for name, value in headers.items() if name.lower() == "origin"), None)
+                    if origin not in (ALLOWED_ORIGIN, f"https://www.{SITE_DOMAIN}"):
+                        origin = ALLOWED_ORIGIN
+                    return client_invoice(claims["sub"], body, origin)
+                return submit_application(claims["sub"], claims["email"], body)
         if method == "GET" and path.endswith("/status"):
             return site_status()
         if method != "POST":

@@ -130,18 +130,32 @@ resource "aws_iam_role_policy" "client_portal" {
         Action   = ["ses:SendEmail"]
         Resource = aws_ses_email_identity.sender.arn
       },
+      {
+        Effect = "Allow"
+        Action = ["ses:SendEmail"]
+        Resource = [
+          aws_ses_domain_identity.support.arn,
+          "arn:aws:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:identity/${local.project_recipient}",
+        ]
+        Condition = {
+          StringEquals = { "ses:FromAddress" = var.sender_email }
+          "ForAllValues:StringEquals" = {
+            "ses:Recipients" = [local.project_recipient]
+          }
+        }
+      },
     ]
   })
 }
 
 locals {
-  project_recipient = "ezmart.info@gmail.com"
+  project_recipient = "support@eziwebtech.com"
   support_recipient = "admin.ezmartllc@gmail.com"
 }
 
 # SES requires recipient verification while this account is in the sandbox.
 resource "aws_ses_email_identity" "form_recipients" {
-  for_each = toset([local.project_recipient, local.support_recipient])
+  for_each = toset(["ezmart.info@gmail.com", local.support_recipient])
   email    = each.value
 }
 

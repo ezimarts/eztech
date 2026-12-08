@@ -36,6 +36,7 @@ resource "aws_s3_object" "index" {
     aws_s3_object.portal_config,
     aws_s3_object.homepage_image,
     aws_s3_object.services_image,
+    aws_s3_object.header_logo,
     aws_s3_object.brand_visuals,
   ]
 }
@@ -174,5 +175,14 @@ resource "aws_s3_object" "services_image" {
   source        = "${path.module}/assets/website-services-team.png"
   content_type  = "image/png"
   etag          = filemd5("${path.module}/assets/website-services-team.png")
+  cache_control = "no-cache"
+}
+
+resource "aws_s3_object" "header_logo" {
+  bucket        = aws_s3_bucket.website.id
+  key           = "assets/ezi-web-tech-logo.png"
+  source        = "${path.module}/assets/ezi-web-tech-logo.png"
+  content_type  = "image/png"
+  etag          = filemd5("${path.module}/assets/ezi-web-tech-logo.png")
   cache_control = "no-cache"
 }

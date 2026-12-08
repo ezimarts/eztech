@@ -96,3 +96,9 @@ variable "environment" {
   type        = string
   default     = "production"
 }
+
+variable "zelle_business_recipient" {
+  description = "Enrolled Zelle business email, phone number, or tag shown on new client invoices. Leave empty to disable Zelle."
+  type        = string
+  default     = "admin.ezmartllc@gmail.com"
+}

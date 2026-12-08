@@ -71,6 +71,63 @@
     return data;
   }
 
+  function applicationPayment(item) {
+    const invoice = item.invoice;
+    const panel = document.createElement('div');
+    panel.className = 'application-payment';
+    const title = document.createElement('strong');
+    const dollars = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' }).format(Number(invoice.amountCents) / 100);
+    title.textContent = ['Invoice ' + invoice.id, dollars, invoice.status].join(' · ');
+    panel.append(title);
+    if (invoice.status === 'Paid') return panel;
+
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+    const addAction = (label, action) => {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'btn btn-ghost';
+      control.textContent = label;
+      control.addEventListener('click', async () => {
+        const current = session();
+        if (!current) return showApplications();
+        control.disabled = true;
+        feedback.textContent = '';
+        try {
+          const result = await request('/applications', {
+            token: current.token,
+            body: {action, applicationId:item.applicationId}
+          });
+          if (result.checkoutUrl) {
+            const target = new URL(result.checkoutUrl);
+            if (target.origin !== 'https://checkout.stripe.com') throw new Error('Unexpected checkout address.');
+            location.assign(target.href);
+            return;
+          }
+          if (action === 'chooseZelle' || result.status === 'Paid') await showApplications();
+          else feedback.textContent = 'Payment status: ' + result.status;
+        } catch (error) {
+          feedback.textContent = error.message;
+        } finally {
+          control.disabled = false;
+        }
+      });
+      panel.append(control);
+    };
+
+    if (invoice.status === 'Awaiting Zelle') {
+      const instructions = document.createElement('p');
+      instructions.textContent = 'In your bank’s app, send ' + dollars + ' to ' + invoice.zelleRecipient + '. Use ' + invoice.id + ' as the memo. We’ll mark it paid after verifying the deposit.';
+      panel.append(instructions);
+    } else {
+      if (invoice.stripeAvailable) addAction('Pay with Stripe', 'stripeCheckout');
+      if (invoice.zelleAvailable && !invoice.stripeStarted) addAction('Choose Zelle', 'chooseZelle');
+    }
+    addAction('Check payment status', 'invoiceStatus');
+    panel.append(feedback);
+    return panel;
+  }
+
   async function showApplications(append = false) {
     const current = session();
     if (!current) {
@@ -85,6 +142,13 @@
     status.textContent = 'Loading applications…';
     more.disabled = true;
     try {
+      const returnUrl = new URL(location.href);
+      const paidProject = returnUrl.searchParams.get('paid_project');
+      if (!append && paidProject) {
+        await request('/applications', {token: current.token, body: {action:'invoiceStatus', applicationId:paidProject}});
+        returnUrl.searchParams.delete('paid_project');
+        history.replaceState(null, '', returnUrl);
+      }
       const result = await request('/applications' + (append ? '?before=' + encodeURIComponent(cursor) : ''), {
         token: current.token,
       });
@@ -96,6 +160,13 @@
         const details = document.createElement('small');
         details.textContent = [item.status, new Date(item.createdAt).toLocaleDateString(), item.applicationId].join(' · ');
         row.append(service, details);
+        if (item.invoice) {
+          row.append(applicationPayment(item));
+        } else {
+          const paymentStatus = document.createElement('small');
+          paymentStatus.textContent = 'No invoice has been issued for this project yet.';
+          row.append(paymentStatus);
+        }
         applications.append(row);
       }
       cursor = result.next;

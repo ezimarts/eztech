@@ -43,6 +43,7 @@ resource "aws_api_gateway_deployment" "api" {
       integration  = aws_lambda_function.api.source_code_hash
       applications = local.client_application_methods
       support      = keys(aws_api_gateway_method.support)
+      workforce    = keys(aws_api_gateway_method.workforce)
       client       = aws_cognito_user_pool_client.portal.id
     }))
   }
@@ -50,6 +51,7 @@ resource "aws_api_gateway_deployment" "api" {
   depends_on = [
     aws_api_gateway_integration.route,
     aws_api_gateway_integration.applications,
+    aws_api_gateway_integration.workforce,
     aws_api_gateway_integration.support
   ]
 

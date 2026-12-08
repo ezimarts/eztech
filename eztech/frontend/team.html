@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team workspace | EZI Web Tech</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #f2f7f7; color: #10283b; font: 1rem/1.5 system-ui, sans-serif; }
+  header { background: #10283b; color: white; padding: 18px max(20px, calc((100% - 1180px)/2)); }
+  header a { color: inherit; font-weight: 750; text-decoration: none; }
+  main { width: min(1180px, calc(100% - 32px)); margin: 32px auto; }
+  h1,h2 { line-height: 1.15; margin: 0 0 16px; }
+  p { margin: 0 0 16px; }
+  section, article, form { min-width: 0; }
+  .panel { margin-block: 16px; padding: clamp(16px, 3vw, 30px); border: 1px solid #c4d6da; border-radius: 10px; background: white; }
+  .toolbar, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .toolbar h1 { margin: 0 auto 0 0; }
+  .metrics, .fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 12px; }
+  .status-heading { margin: 18px 0 8px; font-size: 1rem; }
+  .status-metrics { grid-template-columns: repeat(auto-fit,minmax(min(100%,126px),1fr)); }
+  .metric { padding: 14px; background: #e6f2f1; border-radius: 6px; }
+  .metric strong { display: block; font-size: 1.65rem; }
+  .fields > label { min-width: 0; }
+  .fields > label > :is(input, select, textarea) { width: 100%; min-width: 0; }
+  .task-schedule {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  label { display: grid; gap: 4px; font-weight: 650; }
+  input, select, textarea, button { font: inherit; border: 1px solid #9db7be; border-radius: 5px; padding: 8px 10px; min-height: 42px; background: white; color: inherit; }
+  button { background: #006875; color: white; border-color: #006875; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.secondary { background: white; color: #006875; }
+  :focus-visible { outline: 3px solid #158394; outline-offset: 3px; }
+  form button { margin-top: 12px; }
+  .table { overflow: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: 10px; border-bottom: 1px solid #d5e3e5; vertical-align: top; overflow-wrap: anywhere; }
+  th { background: #f0f6f6; }
+  .overdue { color: #9a2631; font-weight: 700; }
+  .project-message { white-space: pre-wrap; }
+  dialog { width: min(580px, calc(100% - 32px)); border: 1px solid #c4d6da; border-radius: 10px; padding: 24px; }
+  dialog::backdrop { background: #10283b9e; }
+  dialog .fields { grid-template-columns: 1fr; }
+</style>
+<header><a href="/">EZI Web Tech</a></header>
+<main>
+  <section id="signin" class="panel">
+    <h1>Team workspace</h1>
+    <p>Sign in with your EZI Web Tech workforce account.</p>
+    <button id="login" type="button">Sign in</button>
+    <button id="reset" class="secondary" type="button">Reset password</button>
+  </section>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <div id="dashboard" hidden>
+    <section class="panel">
+      <div class="toolbar">
+        <h1 id="title"></h1><button id="refresh" class="secondary">Refresh</button><button id="logout">Sign out</button>
+      </div>
+      <div id="metrics" class="metrics"></div>
+      <div id="status-metrics" hidden>
+        <h2 class="status-heading" id="project-status-heading">Project statuses</h2>
+        <div id="project-metrics" class="metrics status-metrics" role="group" aria-labelledby="project-status-heading"></div>
+        <h2 class="status-heading" id="task-status-heading">Task statuses</h2>
+        <div id="task-metrics" class="metrics status-metrics" role="group" aria-labelledby="task-status-heading"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2 id="project-heading">Projects</h2>
+      <div class="filters">
+        <label>Find a project<input id="project-search" type="search"></label>
+        <label>Status<select id="project-filter"></select></label>
+        <label>Date submitted<input id="project-date" type="date"></label>
+      </div>
+      <div class="table"><table><thead><tr><th>Project</th><th>Submitted</th><th id="project-assignee" scope="col" hidden>Assignee</th><th>Status</th><th>Actions</th></tr></thead><tbody id="projects"></tbody></table></div>
+    </section>
+    <section class="panel" id="admin-tools" hidden>
+      <h2>Staff workload</h2>
+      <div class="table"><table><thead><tr><th>Staff member</th><th>Open</th><th>In progress</th><th>Overdue</th></tr></thead><tbody id="staff"></tbody></table></div>
+      <details>
+        <summary>Invite a staff member</summary>
+        <form id="invite">
+          <div class="fields">
+            <label>Full name<input name="name" autocomplete="name" maxlength="100" required></label>
+            <label>Work email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          </div>
+          <button type="submit">Send staff invitation</button>
+          <p id="invite-notice" role="status"></p>
+        </form>
+      </details>
+      <h2>Assign a task</h2>
+      <form id="assign">
+        <div class="fields">
+          <label>Project<select name="project" required></select></label>
+          <label>Staff member<select name="assignee" required></select></label>
+          <label>Task title<input name="title" required maxlength="200"></label>
+        </div>
+        <div class="fields task-schedule">
+          <label>Starts<input name="start" type="datetime-local" required></label>
+          <label>Due<input name="due" type="datetime-local" required></label>
+        </div>
+        <button type="submit">Assign task</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2 id="task-heading">Task schedule</h2>
+      <div class="filters">
+        <label>Find a task<input id="task-search" type="search"></label>
+        <label>Status<select id="task-filter"></select></label>
+      </div>
+      <div class="table"><table><thead><tr><th>Task</th><th>Assignee</th><th>Schedule</th><th>Status</th><th>Progress</th><th>Actions</th></tr></thead><tbody id="tasks"></tbody></table></div>
+    </section>
+  </div>
+  <dialog id="editor" aria-labelledby="edit-title"><form id="edit">
+    <h2 id="edit-title"></h2><div class="fields" id="edit-fields"></div>
+    <p id="edit-notice" role="status"></p>
+    <button id="save" type="submit">Save changes</button>
+    <button id="close" class="secondary" type="button">Close</button>
+  </form></dialog>
+</main>
+<script src="/team-config.js"></script>
+<script src="/team.js" defer></script>
+</html>

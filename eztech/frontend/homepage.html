@@ -855,10 +855,7 @@
     }
 
     .digital-clip {
-      min-height: 130px;
-      padding: 18px;
       position: relative;
-      overflow: hidden;
       border: 1px solid #dce8f5;
       border-radius: 16px;
       background:
@@ -888,6 +885,54 @@
       top: 54%;
       background: linear-gradient(90deg, transparent, var(--cyan), transparent);
       animation: scanLine 3.8s ease-in-out infinite;
+    }
+
+    .digital-clip summary {
+      display: block;
+      min-height: 130px;
+      padding: 18px;
+      border-radius: inherit;
+      font-weight: 400;
+    }
+
+    .digital-clip summary:hover small,
+    .digital-clip summary:focus-visible small,
+    .digital-clip[open] small {
+      color: #004d57;
+      background: #e6f7f4;
+      border-color: #80c9c0;
+    }
+
+    .digital-clip summary small::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      margin: 1px 1px 0 7px;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    .digital-clip[open] summary small::after {
+      margin-top: 4px;
+      transform: rotate(225deg);
+    }
+
+    .digital-clip p {
+      margin: 0 18px;
+      padding: 12px 0 18px;
+      border-top: 1px solid #dce8f5;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .digital-clip p a {
+      display: inline-block;
+      margin-top: 8px;
+      color: #006875;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
 
     .digital-clip b,
@@ -1838,7 +1883,6 @@
     .nav-shell.scrolled { box-shadow: 0 4px 20px rgba(11, 25, 41, .08); }
     .navbar { gap: 20px; }
     .navbar .brand { font-size: 18px; gap: 9px; }
-    .navbar .brand-logo { width: 36px; height: 36px; border-radius: 10px; filter: none; }
     .navbar .brand-name { color: var(--ink); }
     .navbar .brand-name span { color: #006875; }
     .navbar .nav-links { gap: 16px; }
@@ -1918,13 +1962,8 @@
     .proof-item strong { font-size: clamp(18px, 2.2vw, 25px); }
 
     .services { background: #f5f7f8; }
-    .services-intro { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: clamp(24px, 4vw, 56px); margin-bottom: 32px; }
+    .services-intro { margin-bottom: 32px; }
     .services-intro .section-head { margin-bottom: 0; }
-    .services-intro-image { margin: 0; overflow: hidden; border: 1px solid #d8e2e7; border-radius: 16px; }
-    .services-intro-image img { display: block; width: 100%; height: auto; }
-    @media (max-width: 720px) {
-      .services-intro { grid-template-columns: 1fr; }
-    }
     .service {
       min-height: 0;
       border-color: #d8e2e7;
@@ -1949,6 +1988,16 @@
     .service .service-docs a { line-height: 1.4; white-space: normal; }
     .service:hover { transform: translateY(-3px); }
     .visual-showcase { background: #eaf1f2; }
+    .services-intro .section-head,
+    .visual-showcase .section-head { max-width: none; }
+    .services-intro .section-head p,
+    .visual-showcase .section-head p { max-width: 65ch; }
+    .services-intro h2,
+    #delivery-heading {
+      font-size: clamp(1.75rem, 3.35vw, 2.625rem);
+      line-height: 1.15;
+      text-wrap: balance;
+    }
     .visual-grid { align-items: start; gap: 28px; }
     .visual-grid .console { width: 100%; max-width: none; }
     .brand-visuals {
@@ -2020,10 +2069,6 @@
       padding-bottom: clamp(40px, 6vw, 92px);
     }
     .launch-splash .hero-grid { align-items: center; }
-    .outcome-image { margin: 0; align-self: center; overflow: hidden; border: 1px solid #d8e2e7; border-radius: 16px; }
-    .outcome-image img { display: block; width: 100%; height: auto; }
-    .splash-brand-images { display: grid; gap: 20px; min-width: 0; }
-    .splash-brand-images img { display: block; width: 100%; height: auto; border: 1px solid #7195a0; border-radius: 16px; box-shadow: 0 16px 40px #03171d50; }
     .launch-splash .eyebrow { color: #a0ebdf; background: transparent; border-color: #487984; }
     .launch-splash h1 {
       color: #fff;
@@ -2077,7 +2122,6 @@
     }
     .navbar.wrap { width: calc(100% - 32px); max-width: 1600px; height: 76px; min-height: 76px; gap: 16px; flex-wrap: nowrap; }
     .navbar .brand { flex-shrink: 0; white-space: nowrap; font-size: 17px; gap: 7px; }
-    .navbar .brand-logo { width: 30px; height: 30px; }
     .navbar .menu { display: none; }
     .navbar .nav-links { display: flex; position: static; flex: 1; min-width: 0; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; flex-wrap: nowrap; }
     .navbar .nav-group { flex-wrap: nowrap; gap: 2px; flex-shrink: 0; }
@@ -2090,13 +2134,6 @@
     .nav-account [hidden] { display: none; }
     .nav-account button { font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; color: inherit; background: transparent; border: 1px solid #c4d3da; border-radius: 7px; padding: 7px 9px; cursor: pointer; }
     #navEmail { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-    @media (max-width: 1100px) {
-      .navbar.wrap { gap: 10px; width: calc(100% - 20px); }
-      .navbar .nav-links { justify-content: flex-start; overflow-x: auto; padding-block: 10px; }
-      .navbar .nav-group a { padding-inline: 6px; }
-      .navbar .site-search { flex-shrink: 0; width: 210px; }
-      .navbar .search-results { position: fixed; top: 70px; left: 10px; right: 10px; width: auto; }
-    }
 
     .site-footer { padding: 0 0 24px; background: #071723; color: #b5c8d5; }
     .footer-invitation { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 48px 0; border-bottom: 1px solid #28404e; }
@@ -2115,6 +2152,13 @@
     .site-footer a:hover { color: #a0ebdf; text-decoration: underline; text-underline-offset: 4px; }
     .site-footer a:focus-visible, .site-footer summary:focus-visible { outline: 2px solid #a0ebdf; outline-offset: 4px; }
     .site-footer .footer-back, .site-footer .footer-contact-link { color: #a0ebdf; font-size: 14px; }
+    #linkedin-ad-title { scroll-margin-top: 100px; }
+    .linkedin-ad { padding-block: clamp(36px, 6vw, 72px); }
+    .linkedin-ad h2 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; }
+    .linkedin-ad h3 { font-size: 23px; margin-top: 24px; }
+    .linkedin-ad p, .linkedin-ad ul { max-width: 70ch; font-size: 19px; line-height: 1.65; margin-block: 12px; }
+    .linkedin-ad ul { padding-inline-start: 1.4em; }
+    .linkedin-ad .btn { margin-top: 12px; font-size: 18px; }
     .footer-policies { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 28px; border-top: 1px solid #28404e; padding: 18px 0 4px; }
     .footer-policies details { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; scroll-margin-top: 100px; }
     .footer-policies summary { display: flex; justify-content: flex-start; align-items: center; gap: 9px; cursor: pointer; padding: 4px 0; font-size: 13px; font-weight: 500; line-height: 1.6; color: #c1d7e4; list-style: none; }
@@ -2128,6 +2172,356 @@
     .footer-bottom { display: flex; justify-content: space-between; gap: 20px; padding-top: 24px; font-size: 12px; line-height: 1.7; }
     @media (max-width: 1000px) { .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .footer-invitation { align-items: flex-start; flex-direction: column; } }
     @media (max-width: 540px) { .footer-columns { grid-template-columns: 1fr; gap: 28px; } .footer-bottom { flex-direction: column; } .footer-invitation .btn { width: 100%; } }
+    .hero.launch-splash { padding: 76px 0 0; background: #f0f5f5; color: var(--ink); }
+    .hero-banner {
+      display: grid;
+      align-items: center;
+      min-height: clamp(490px, 44vw, 640px);
+      padding: clamp(48px, 7vw, 100px) 0;
+      background: linear-gradient(90deg, #071e2d 8%, #071e2df2 34%, #071e2d75 72%, #071e2d38),
+        url("../assets/website-services-team.png") center 46% / cover;
+    }
+    .hero-banner .eyebrow { padding: 0; border: 0; }
+    .hero-banner h1 { max-width: 13ch; font-size: clamp(3rem, 6.3vw, 6rem); }
+    .project-picker {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px 32px;
+      align-items: center;
+      padding-block: 26px;
+    }
+    .project-picker .splash-choices { min-width: 0; margin: 0; }
+    .project-picker .splash-choices span { background: #fff; color: var(--ink); border-radius: 4px; }
+    .project-picker .splash-choices input:checked + span,
+    .launch-splash .project-picker .btn-primary { background: #006875; border-color: #006875; color: #fff; }
+    .launch-splash .project-picker .btn-primary:hover { background: #005563; }
+    .project-picker .splash-choices input:focus-visible + span { outline-color: #006875; }
+    .project-picker .splash-guidance { margin: 12px 0 0; color: var(--subtle); font-size: .94rem; }
+    .proof { background: #e0eeed; }
+    .proof-grid { background: transparent; }
+    .services { background: #fff; }
+    .services .service { border-radius: 4px; border-top: 3px solid #006875; box-shadow: none; }
+
+    @media (max-width: 1200px) {
+      .navbar .menu { display: block; }
+      .navbar .nav-links {
+        display: none;
+        position: absolute;
+        top: 76px;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 18px;
+        background: #fff;
+        border-bottom: 1px solid #dce6eb;
+        box-shadow: var(--shadow);
+      }
+      .navbar .nav-links.open { display: flex; }
+      .navbar .nav-group { align-items: stretch; }
+      .navbar .nav-group a { padding: 10px; }
+      .navbar .site-search { width: 100%; flex-shrink: 0; }
+      .navbar .nav-links .search-results { position: static; width: 100%; }
+      .navbar .nav-utility { padding-left: 0; }
+    }
+    @media (max-width: 720px) {
+      .hero-banner {
+        min-height: 420px;
+        background-image: linear-gradient(90deg, #071e2dfa, #071e2db8), url("../assets/website-services-team.png");
+        background-position: 60% center;
+      }
+      .project-picker { grid-template-columns: 1fr; justify-items: start; }
+    }
+    @media (max-width: 540px) {
+      .hero-banner h1 { font-size: clamp(2.35rem, 10vw, 3.25rem); }
+    }
+    .outcomes {
+      background: radial-gradient(ellipse at 88% 34%, #164153 0, transparent 54%), var(--ink);
+    }
+    .outcomes .section-head { margin-bottom: 28px; }
+    .outcome-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
+    .outcome-panel { padding: 0; border: 0; background: transparent; }
+    .outcome-list { margin: 0; padding: 0; gap: 12px; }
+    .outcome-list li {
+      align-items: start;
+      padding: clamp(14px, 2vw, 22px);
+      border: 1px solid #304758;
+      border-radius: 10px;
+      background: #132637;
+    }
+    .outcome-list p { margin: 0; }
+    .outcome-image {
+      position: relative;
+      align-self: stretch;
+      min-height: 300px;
+      border-color: #547080;
+      border-radius: 12px;
+      box-shadow: 0 20px 48px #05121e66;
+    }
+    .outcome-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    @media (max-width: 980px) {
+      .outcome-grid { grid-template-columns: minmax(0, 1fr); }
+      .outcome-image { min-height: 0; aspect-ratio: 16 / 9; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .outcomes .section-head.visible,
+      .outcome-panel.visible li,
+      .outcome-image.visible {
+        animation: outcome-enter 650ms cubic-bezier(.22, 1, .36, 1) both;
+      }
+      .outcome-panel.visible li:nth-child(2) { animation-delay: 90ms; }
+      .outcome-panel.visible li:nth-child(3) { animation-delay: 180ms; }
+      .outcome-image.visible img { animation: outcome-photo 950ms cubic-bezier(.22, 1, .36, 1) both; }
+      @keyframes outcome-enter {
+        from { opacity: .55; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes outcome-photo {
+        from { transform: scale(1.07); }
+        to { transform: scale(1); }
+      }
+    }
+
+    /* Cloud capabilities, consultation, and client resources */
+    .stack { background: #f1f6f6; }
+    .stack .section-head {
+      max-width: none;
+      margin: 0 0 44px;
+      padding: clamp(24px, 5vw, 64px);
+      border-left: 4px solid #6fe0cf;
+      background: linear-gradient(115deg, #0b2235, #143f49);
+      color: #fff;
+      text-align: left;
+    }
+    .stack .section-head h2 { max-width: 22ch; color: #fff; }
+    .stack .section-head > p { max-width: 62ch; margin-inline: 0; color: #d4e5eb; }
+    .stack .section-head .eyebrow { color: #a0ebdf; }
+    .stack-proof { justify-content: flex-start; gap: 8px; }
+    .stack-proof button {
+      min-height: 44px;
+      padding: 9px 16px;
+      border: 1px solid #76939d;
+      border-radius: 4px;
+      background: transparent;
+      color: #fff;
+      box-shadow: none;
+      font-size: .875rem;
+    }
+    .stack-proof button:hover,
+    .stack-proof button:focus-visible,
+    .stack-proof button.active {
+      border-color: #a0ebdf;
+      background: #a0ebdf;
+      color: #092c34;
+      transform: none;
+    }
+    .stack-proof button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .architecture-detail {
+      max-width: none;
+      margin: 18px 0 0;
+      padding: clamp(18px, 3vw, 30px);
+      border: 1px solid #52717c;
+      border-radius: 4px;
+      background: #102d3d;
+      box-shadow: none;
+    }
+    .architecture-detail span, .architecture-links a { color: #a0ebdf; }
+    .architecture-detail h3 { color: #fff; font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
+    .architecture-detail p { max-width: 75ch; color: #d4e5eb; }
+    .architecture-links a {
+      padding: 7px 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .architecture-links { column-gap: 24px; }
+    .architecture-links a::after { content: "↗" / ""; margin-left: 6px; }
+    .stack-group { margin-top: 38px; }
+    .stack-group-title {
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #b8cdd0;
+      font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+    }
+    .stack-group-title span { font-weight: 500; }
+    .stack-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: 8px; }
+    .stack-item {
+      min-width: 0;
+      min-height: 74px;
+      place-items: start;
+      gap: 3px;
+      text-align: left;
+      padding: 12px 30px 12px 14px;
+      border-color: #c9d8dc;
+      border-radius: 4px;
+      box-shadow: none;
+    }
+    .stack-item::before { display: none; }
+    .stack-item::after {
+      content: "↗" / "";
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      color: #006875;
+      font-size: 15px;
+    }
+    .stack-item small { font-weight: 500; }
+    .stack-item:hover, .stack-item:focus-visible {
+      transform: none;
+      border-color: #006875;
+      background: #eaf5f4;
+      box-shadow: none;
+    }
+    .stack-item:focus-visible { outline: 2px solid #006875; outline-offset: 2px; }
+
+    #faq { background: #fff; }
+    #faq .faq-list { gap: 0; border-top: 1px solid #cbd9dc; }
+    #faq details { border: 0; border-bottom: 1px solid #cbd9dc; border-radius: 0; }
+    #faq summary { align-items: center; padding: 18px 12px; }
+    #faq summary:hover, #faq details[open] { background: #f0f7f6; }
+    #faq details p { padding: 0 12px 18px; }
+    #faq .plus { color: #006875; font-size: 1.25rem; }
+
+    #contact { background: linear-gradient(115deg, #10283b, #163d46); }
+    #contact .contact-grid, #contact-support .contact-grid { align-items: start; }
+    #contact .contact-copy a { color: #a0ebdf; }
+    .contact-copy a { text-underline-offset: 4px; }
+    #contact .contact-points { padding-top: 20px; border-top: 1px solid #6b8b96; }
+    #contact .contact-points b { color: #a0ebdf; }
+    #client-portal, #contact-support {
+      background: #f0f6f6;
+      color: var(--ink);
+      border-top: 1px solid #cbd9dc;
+    }
+    #contact-support { background: #fff; }
+    #client-portal h2, #contact-support h2 { color: var(--ink); }
+    #client-portal .contact-copy > p, #contact-support .contact-copy > p { color: var(--subtle); }
+    #client-portal .btn-ghost { color: #005b67; border-color: #8aadb4; background: transparent; }
+    #contact-support .contact-copy > a { color: #005b67; font-weight: 700; }
+    .contact .form {
+      min-width: 0;
+      gap: 16px;
+      padding: clamp(18px, 3vw, 34px);
+      border: 1px solid #c9d9de;
+      border-radius: 6px;
+      background: #fff;
+      backdrop-filter: none;
+      box-shadow: 0 12px 32px #09253712;
+    }
+    .contact .field { min-width: 0; }
+    .contact .field label { color: #314958; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+    .contact .field :is(input, select, textarea) {
+      min-width: 0;
+      min-height: 44px;
+      border-color: #97b1b9;
+      border-radius: 4px;
+      background: #f7fafb;
+      color: var(--ink);
+    }
+    .contact .field :is(input, select, textarea):focus {
+      border-color: #006875;
+      box-shadow: 0 0 0 2px #006875;
+    }
+    .contact .form-message { color: #314958; }
+    .contact .form-message:empty { min-height: 0; margin-top: -16px; }
+    .contact .form-message.success { color: #116445; }
+    .contact .form-message.error { color: #a12d37; }
+    .contact .btn-primary { background: #006875; color: #fff; box-shadow: none; }
+    .contact .btn-primary:hover { background: #00505c; }
+    #client-portal .application-list li { padding: 12px; color: var(--ink); border-color: #c9d9de; background: #fff; }
+    #client-portal .application-list li span { color: var(--subtle); }
+    .footer-invitation {
+      margin-top: 32px;
+      padding: clamp(22px, 4vw, 48px);
+      border: 1px solid #426570;
+      border-left: 4px solid #6fe0cf;
+      background: linear-gradient(115deg, #102a3c, #17434c);
+    }
+    .site-footer .wrap { display: flow-root; }
+    .footer-columns h3 { padding-bottom: 10px; border-bottom: 1px solid #426570; align-self: stretch; }
+    @media (max-width: 540px) {
+      .stack-proof { display: grid; grid-template-columns: 1fr; }
+      .contact .form { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    #client-portal { padding-block: clamp(24px, 4vw, 52px); }
+    .portal-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: stretch;
+      border: 1px solid #c7d9dc;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 32px #09253712;
+      overflow: hidden;
+    }
+    .portal-intro {
+      display: grid;
+      align-content: center;
+      gap: 12px;
+      padding: clamp(22px, 3vw, 38px);
+      background: linear-gradient(130deg, #10283b, #164650);
+    }
+    #client-portal .portal-intro h2 { color: #fff; font-size: clamp(1.9rem, 3.2vw, 2.8rem); }
+    .portal-intro p { max-width: 44ch; margin: 0; color: #d4e5eb; }
+    .portal-access { align-self: center; padding: clamp(18px, 3vw, 34px); }
+    .portal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .portal-actions .btn { min-height: 44px; padding: 10px 14px; border-radius: 6px; text-align: center; }
+    .portal-reset {
+      margin-top: 9px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #005b67;
+      font: inherit;
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+    .portal-layout .portal-panel { grid-column: 1 / -1; min-width: 0; }
+    .portal-layout .portal-panel:has(#portalStatus:not(:empty), #portalAccount:not([hidden])) {
+      padding: 14px clamp(18px, 3vw, 34px);
+      border-top: 1px solid #c7d9dc;
+    }
+    @media (max-width: 760px) {
+      .portal-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .portal-actions { display: grid; }
+    }
+
+    .navbar .brand { gap: 10px; }
+    .navbar .header-brand-image { display: block; width: auto; height: 44px; flex-shrink: 0; border-radius: 4px; }
+    .navbar .brand-name { font-size: clamp(1rem, 1.65vw, 1.25rem); font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+    .navbar .brand-name span { font-weight: 700; }
+    #contact .contact-grid { grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 4vw, 40px); }
+    #contact .contact-copy { max-width: 72ch; }
+    #contact .contact-copy h2 { max-width: none; }
+    #contact .contact-points { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+    #contactForm { column-gap: clamp(14px, 2.5vw, 28px); }
+    #contactForm .intake-heading, #contactForm .intake-privacy { grid-column: 1 / -1; }
+    #contactForm .intake-heading { font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin-bottom: 4px; }
+    #contactForm .field :is(input, select, textarea) { min-height: 52px; font-size: 1rem; }
+    #contactForm .field textarea { min-height: 150px; }
+    #contactForm .intake-privacy { margin: 0; color: var(--subtle); font-size: .875rem; }
+    #contactForm .intake-privacy a { color: #005b67; text-underline-offset: 3px; }
+    #contactForm .btn { justify-self: start; }
+    @media (max-width: 540px) {
+      #contactForm .btn { justify-self: stretch; }
+    }
+
+    .application-payment { margin-top: 10px; padding: 12px; border-radius: 6px; background: #eff7f7; }
+    .application-payment > strong { display: block; margin-bottom: 8px; }
+    .application-payment .btn { margin: 0 8px 6px 0; min-height: 40px; padding: 8px 12px; }
+
   </style>
 </head>
 
@@ -2135,10 +2529,10 @@
   <header class="nav-shell" id="nav">
     <div class="navbar wrap">
       <a class="brand" href="#top" aria-label="EZI Web Tech home">
-        <span class="brand-logo" aria-hidden="true"></span>
-        <span class="brand-name">EZI <span>Web Tech</span></span>
+        <img class="header-brand-image" src="../assets/ezi-web-tech-logo.png" alt="" width="248" height="169">
+        <span class="brand-name">EZI<span>WebTech</span></span>
       </a>
-      <button class="menu" id="menu" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <button class="menu" id="menu" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">☰</button>
       <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
         <div class="nav-group">
           <a href="#services">Services</a>
@@ -2169,11 +2563,19 @@
 
   <main id="top">
     <section class="hero launch-splash" aria-labelledby="splash-title">
-      <div class="hero-grid wrap">
-        <div class="hero-copy">
+      <div class="hero-banner">
+        <div class="wrap hero-copy">
           <span class="eyebrow">Web design &amp; cloud engineering</span>
-          <h1 id="splash-title">Big ideas. <span>Built for the web.</span></h1>
-          <p>Turn your business into a digital experience people remember. We bring the design, development, and cloud expertise to build it with you.</p>
+          <h1 id="splash-title">Build a better digital business.</h1>
+          <p>We design websites, build custom applications, and help businesses move to the cloud.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#project-picker">Start a project <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="#services">Explore services</a>
+          </div>
+        </div>
+      </div>
+      <div id="project-picker" class="project-picker wrap">
+        <div>
           <fieldset class="splash-choices">
             <legend>What’s your next big move?</legend>
             <label><input type="radio" name="splash-project" value="New business website" checked><span>Launch a website</span></label>
@@ -2182,16 +2584,8 @@
             <label><input type="radio" name="splash-project" value="Custom web application"><span>Build a custom app</span></label>
           </fieldset>
           <p class="splash-guidance" id="splash-guidance" aria-live="polite">Tell us what you do and what customers should be able to do on your new site.</p>
-          <div class="actions">
-            <a class="btn btn-primary" id="splash-consultation" href="#contact">Start your project <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" href="#client-portal">Create a client account</a>
-          </div>
-          <div class="trust-row"><span>Free first consultation</span><span>Built around your business</span></div>
         </div>
-        <div class="splash-brand-images">
-          <img src="eziwebtech.png" alt="EZI Web Tech modern website and cloud solutions displayed on a laptop" fetchpriority="high" decoding="async">
-          <img src="eziwebtech-1.png" alt="EZI Web Tech website design with cloud technology and business growth services" decoding="async">
-        </div>
+        <a class="btn btn-primary" id="splash-consultation" href="#contact">Request a consultation <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -2212,9 +2606,6 @@
           <p>From brand direction and UX to development, hosting, and ongoing improvement—one expert partner from idea
             to launch.</p>
         </div>
-          <figure class="services-intro-image">
-            <img src="assets/website-services-team.png" alt="A team reviewing website designs and cloud architecture in an office" width="652" height="510" loading="lazy" decoding="async">
-          </figure>
         </div>
         <div class="filter-row reveal" aria-label="Filter services"><button class="filter active" data-filter="all">All
             services</button><button class="filter" data-filter="build">Design & build</button><button class="filter"
@@ -2263,6 +2654,16 @@
             <h3>Website care plans</h3>
             <p>Reliable updates, monitoring, backups, content support, and ongoing improvements after launch.</p><a
               href="#contact">Protect your investment →</a>
+          </article>
+          <article class="service reveal" data-category="cloud"><span class="service-code">PAY</span>
+            <h3>Online payments &amp; invoicing</h3>
+            <p>Give customers a clear way to view project invoices, pay through hosted checkout, and track what’s been paid.</p>
+            <a href="#contact">Plan your payment flow →</a>
+          </article>
+          <article class="service reveal" data-category="cloud"><span class="service-code">INT</span>
+            <h3>Business system integrations</h3>
+            <p>Connect your website to the tools you already use for scheduling, customer records, and email so information reaches the right place.</p>
+            <a href="#contact">Connect your tools →</a>
           </article>
         </div>
       </div>
@@ -2317,12 +2718,51 @@
           </div>
         </div>
         <div class="digital-clips reveal" aria-label="Digital service previews">
-          <div class="digital-clip"><b>Website launch preview</b><span>Interactive pages, responsive layouts, and clear
-              calls to action prepared for real customers.</span><small>Design + Build</small></div>
-          <div class="digital-clip"><b>Cloud migration flow</b><span>On-premises systems, databases, and workloads
-              mapped into AWS or Azure with staged cutover planning.</span><small>AWS + Azure</small></div>
-          <div class="digital-clip"><b>Customer inquiry pipeline</b><span>Project requests move through API Gateway,
-              Lambda, DynamoDB, and S3 archival for clean tracking.</span><small>Secure workflow</small></div>
+          <details class="digital-clip">
+            <summary>
+              <b>Website launch preview</b>
+              <span>Interactive pages, responsive layouts, and clear calls to action prepared for real customers.</span>
+              <small>Design + Build</small>
+            </summary>
+            <p>A preview lets you walk through key pages, test forms, and review the mobile layout before launch.<br>
+              <a href="#process">See our design and build process</a></p>
+          </details>
+          <details class="digital-clip">
+            <summary>
+              <b>Cloud migration flow</b>
+              <span>On-premises systems, databases, and workloads mapped into AWS or Azure with staged cutover planning.</span>
+              <small>AWS + Azure</small>
+            </summary>
+            <p>Migration planning starts with mapping dependencies, testing a move, and deciding when to switch traffic and how to roll back if needed.<br>
+              <a href="#services">Explore cloud migration services</a></p>
+          </details>
+          <details class="digital-clip">
+            <summary>
+              <b>Customer inquiry pipeline</b>
+              <span>Project requests move through API Gateway, Lambda, DynamoDB, and S3 archival for clean tracking.</span>
+              <small>Secure workflow</small>
+            </summary>
+            <p>When you submit the project form, API Gateway receives the request and Lambda processes it. DynamoDB stores the inquiry for follow-up, and S3 holds an archival copy.<br>
+              <a href="#contact">View the project inquiry form</a></p>
+          </details>
+          <details class="digital-clip">
+            <summary>
+              <b>Performance and accessibility checks</b>
+              <span>Before launch, we check load speed, keyboard navigation, and readability across screen sizes.</span>
+              <small>Launch readiness</small>
+            </summary>
+            <p>Pre-launch checks can include looking for slow-loading images, tabbing through menus and forms, and checking text contrast.<br>
+              <a href="#services">Explore SEO and performance services</a></p>
+          </details>
+          <details class="digital-clip">
+            <summary>
+              <b>Post-launch monitoring and care</b>
+              <span>Monitor uptime and errors, review site performance, and plan updates as your business grows.</span>
+              <small>Website care</small>
+            </summary>
+            <p>Ongoing care can include reviewing downtime alerts, applying updates, and checking backups so the site can be restored if needed.<br>
+              <a href="#contact-support">Ask about website care and support</a></p>
+          </details>
         </div>
       </div>
       
@@ -2355,7 +2795,7 @@
             </ul>
           </div>
           <figure class="outcome-image reveal">
-            <img src="assets/ezi-cloud-consulting.png" alt="A coordinated website design displayed on a laptop and smartphone" loading="lazy" decoding="async" width="1448" height="1086">
+            <img src="../assets/ezi-cloud-consulting.png" alt="A team reviewing website designs and cloud architecture in an office" loading="lazy" decoding="async" width="1448" height="1086">
           </figure>
         </div>
       </div>
@@ -2391,7 +2831,7 @@
 
     <section class="stack" id="technology">
       <div class="wrap">
-        <div class="section-head center reveal"><span class="eyebrow">Modern foundations</span>
+        <div class="section-head reveal"><span class="eyebrow">Modern foundations</span>
           <h2>Modern websites powered by secure, scalable cloud architecture.</h2>
           <p>We use trusted AWS and Microsoft Azure services to create fast, secure, scalable, and maintainable customer experiences.</p>
           <div class="stack-proof" aria-label="Technology strengths">
@@ -2488,17 +2928,17 @@
           <p>Tell us about your business, your audience, and what your current website needs to do better. We’ll reply
             with a practical next step.</p>
           <p>Want to track your request online? Submit it through the <a href="#client-portal">client portal</a>.</p>
-          <div class="contact-points"><span><b>EMAIL</b> ezmart.info@gmail.com</span><span><b>PHONE</b> +1 (646)
-              637-4619</span><span><b>BASE</b> Townsend, Delaware · Serving clients remotely</span></div>
+          <div class="contact-points"><span><b>Email</b> <a href="mailto:support@eziwebtech.com">support@eziwebtech.com</a></span><span><b>Phone</b> <a href="tel:+16466374619">+1 (646) 637-4619</a></span><span><b>Location</b> Townsend, Delaware · Serving clients remotely</span></div>
         </div>
-        <form class="form reveal" id="contactForm">
+        <form class="form reveal" id="contactForm" aria-labelledby="intake-heading">
+          <h3 id="intake-heading" class="intake-heading">Tell us about your project</h3>
           <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required
               placeholder="Your name"></div>
           <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email"
               autocomplete="email" required placeholder="you@company.com"></div>
           <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel"
               autocomplete="tel" placeholder="+1 (555) 123-4567"></div>
-          <div class="field full"><label for="service">What can we help with?</label><select id="service"
+          <div class="field"><label for="service">What can we help with?</label><select id="service"
               name="service">
               <option>New business website</option>
               <option>Website redesign</option>
@@ -2508,27 +2948,30 @@
             </select></div>
           <div class="field full"><label for="message">Project context</label><textarea id="message" name="message"
               required placeholder="A few details about your goals, timeline, or current challenge..."></textarea></div>
+          <p class="intake-privacy">See how we handle your contact details in our <a href="#privacy-notice">privacy notice</a>.</p>
           <p class="form-message" id="contactFormMessage" aria-live="polite"></p>
           <button class="btn btn-primary" type="submit">Send project brief <span>→</span></button>
         </form>
       </div>
     </section>
 
-    <section class="contact" id="client-portal">
-      <div class="contact-grid wrap">
-        <div class="contact-copy">
-          <h2>Let’s work together.</h2>
-          <p>Create a client account to start a project and track its progress online. You can also send a project brief as a guest.</p>
-          <div class="actions">
+    <section class="contact" id="client-portal" aria-labelledby="portalHeading">
+      <div class="wrap portal-layout">
+        <div class="portal-intro">
+          <h2 id="portalHeading">Client portal</h2>
+          <p>Start a project and track its progress online. You can also send a project brief as a guest.</p>
+        </div>
+        <div class="portal-access">
+          <div class="portal-actions">
             <button class="btn btn-primary" id="portalLogin" type="button">Sign in or create an account</button>
-            <button class="btn btn-ghost" id="portalReset" type="button" hidden>Forgot password?</button>
             <a class="btn btn-ghost" href="#contact">Continue as guest</a>
           </div>
+          <button class="portal-reset" id="portalReset" type="button" hidden>Forgot password?</button>
         </div>
         <div class="portal-panel">
           <p id="portalStatus" role="status"></p>
           <div id="portalAccount" hidden>
-            <h3>Your applications</h3>
+            <h3>Your projects and payments</h3>
             <ul id="portalApplications" class="application-list"></ul>
             <div class="actions">
               <button class="btn btn-ghost" id="portalMore" type="button" hidden>Load more</button>
@@ -2580,6 +3023,27 @@
         </form>
       </div>
     </section>
+    <section class="linkedin-ad" aria-labelledby="linkedin-ad-title">
+      <div class="wrap">
+        <h2 id="linkedin-ad-title">Ready to Take Your Business to the Next Level?</h2>
+        <p><strong>Your business deserves a powerful online presence.</strong></p>
+        <p>At EZiWebTech, we help businesses turn their ideas into professional, secure, and scalable digital solutions. Whether you’re launching a startup, growing a small business, or modernizing an existing platform, we’re here to help.</p>
+        <h3>Our services</h3>
+        <ul>
+          <li>Professional website design and development</li>
+          <li>E-commerce stores and online marketplaces</li>
+          <li>AWS cloud and serverless solutions</li>
+          <li>Custom web applications</li>
+          <li>UI/UX design and branding</li>
+          <li>Cloud migration and modernization</li>
+          <li>DevOps, CI/CD, and infrastructure automation</li>
+          <li>Secure, scalable, and cost-optimized cloud architecture</li>
+        </ul>
+        <h3>Enterprise technology without the enterprise price</h3>
+        <p>We believe every business deserves access to modern technology without unnecessary complexity or excessive costs. <a href="#contact">Request a free initial consultation</a> to discuss your next project.</p>
+        <a class="btn btn-primary" href="https://www.linkedin.com/embed/feed/update/urn:li:share:7531774052206772224">View this ad on LinkedIn</a>
+      </div>
+    </section>
   </main>
 
     <footer class="site-footer">
@@ -2594,7 +3058,10 @@
           <p>Thoughtful websites, cloud solutions, and ongoing care for growing businesses.</p>
           <a class="footer-back" href="#top">Back to top ↑</a>
         </div>
-        <nav aria-label="Footer services"><h3>Explore</h3><a href="#services">Website & cloud services</a><a href="#outcomes">Why EZI Web Tech</a><a href="#process">How we work</a><a href="#technology">Our technology</a><a href="#faq">Common questions</a></nav>
+        <nav aria-label="Footer services"><h3>Explore</h3><a href="#services">Website & cloud services</a><a href="#outcomes">Why EZI Web Tech</a><a href="#process">How we work</a><a href="#technology">Our technology</a><a href="#faq">Common questions</a>
+          <a href="#linkedin-ad-title">View the EziWebTech ad</a>
+          <a href="https://www.linkedin.com/in/zahid-ullah">View Zahid Ullah’s profile</a>
+        </nav>
         <nav aria-label="Footer client support"><h3>For clients</h3><a href="#client-portal">Client portal & account</a><a href="#contact-support">Send a support message</a><a href="#contact">Start a new project</a><a href="#privacy-notice">Privacy notice</a><a href="#service-information">Service information</a><a href="#accessibility-help">Accessibility help</a></nav>
         <div class="footer-contact"><h3>Let’s talk</h3><a href="mailto:support@eziwebtech.com">support@eziwebtech.com</a><a href="tel:+16466374619">+1 (646) 637-4619</a><p>For help with an existing project, include your application reference in your message.</p><a class="footer-contact-link" href="#contact-support">Contact support →</a></div>
       </div>
@@ -2608,7 +3075,7 @@
   </footer>
 
   <script src="/portal-config.js"></script>
-  <script src="/portal.js" defer></script>
+  <script src="/portal.js?v=project-invoices-2" defer></script>
   <script>
     function openFooterNotice() {
       const notice = document.getElementById(location.hash.slice(1));
